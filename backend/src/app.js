@@ -15,7 +15,8 @@ const app = express();
  */
 const allowedOrigins = [
   "http://localhost:3000",
-  process.env.FRONTEND_URL, // Add your Vercel URL in Render Environment Variables
+  "http://localhost:3001",
+  process.env.FRONTEND_URL,
 ].filter(Boolean);
 
 app.use(
@@ -28,7 +29,9 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(new Error("CORS Not Allowed"));
+      return callback(
+  new Error(`Origin ${origin} is not allowed by CORS`)
+);
     },
     credentials: true,
   })
