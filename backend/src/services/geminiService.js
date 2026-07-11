@@ -1,114 +1,92 @@
-const { GoogleGenAI } = require("@google/genai");
-const portfolioData = require("../data/portfolioData");
+const Groq = require("groq-sdk");
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+const portfolioData = require("../data/portfolioData");
+const ChatCache = require("../models/ChatCache");
+const normalizeQuestion = require("../utils/normalizeQuestion");
+
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
 });
 
 async function askPortfolioAI(question) {
+  // Normalize question
+  const normalizedQuestion = normalizeQuestion(question);
+
+  // Check MongoDB Cache
+  const cachedAnswer = await ChatCache.findOne({
+    normalizedQuestion,
+  });
+
+  if (cachedAnswer) {
+    cachedAnswer.usageCount += 1;
+    await cachedAnswer.save();
+
+    console.log("✅ Cache Hit");
+
+    return cachedAnswer.answer;
+  }
+
+  console.log("❌ Cache Miss");
+
   const prompt = `
 You are Swastik AI Recruiter Assistant.
 
-The candidate's full name is:
+Candidate Name:
 Swastik Kumar Purohit
 
-Never misspell the candidate's name.
+Answer ONLY from the portfolio below.
 
-Answer ONLY using the information provided below.
+If information is unavailable, reply:
 
-Portfolio Information:
+"This information is not available in Swastik's portfolio."
+
+Portfolio:
 
 ${portfolioData}
 
-User Question:
+Recruiter Question:
+
 ${question}
 
 Rules:
 
-1. Give professional recruiter-friendly answers.
-2. Never invent information.
-3. Never use markdown symbols such as *, **, #.
-4. Never end responses with "undefined".
-5. Always write complete sentences.
-6. Keep answers concise and professional.
-7. If information is unavailable, politely say:
-   "This information is not available in Swastik's portfolio."
+- Professional tone
+- No markdown
+- No hallucination
+- Never invent information
 `;
 
   try {
-    let response;
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
 
-    // Retry up to 3 times if Gemini is overloaded
-    for (let i = 0; i < 3; i++) {
-      try {
-        response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
-          contents: prompt,
-        });
+      messages: [
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
 
-        break;
-      } catch (error) {
-        if (i === 2) throw error;
+      temperature: 0.3,
+    });
 
-        await new Promise((resolve) =>
-          setTimeout(resolve, 2000)
-        );
-      }
-    }
+    const answer =
+      completion.choices[0].message.content.trim();
 
-    let text = "";
+    // Save into MongoDB
+    await ChatCache.create({
+      normalizedQuestion,
+      originalQuestion: question,
+      answer,
+    });
 
-    if (typeof response.text === "string") {
-      text = response.text;
-    } else if (typeof response.text === "function") {
-      text = response.text();
-    }
+    console.log("💾 Saved to Cache");
 
-    return String(text || "")
-      .replace(/undefined/g, "")
-      .replace(/\*\*/g, "")
-      .replace(/\*/g, "")
-      .trim();
+    return answer;
   } catch (error) {
-    console.error("Gemini Error:", error.message);
+    console.error("Groq Error:", error.message);
 
-    // Fallback response if Gemini is down
-    return `
-Swastik Kumar Purohit is a Computer Science Engineering student at Government College of Engineering Kalahandi with a CGPA of 8.5.
-
-Technical Skills:
-Node.js
-Express.js
-MongoDB
-React
-Next.js
-TypeScript
-Docker
-AWS
-Gemini API
-
-Internships:
-Backend Developer Intern - QSkill Pvt Ltd
-Full Stack Developer Intern - SyntecxHub
-UI/UX Developer Intern - IVTEX Corporate Solutions
-Web Development Intern - Acmegrade
-
-Major Projects:
-Swastik AI OS
-TedBus
-Expense Tracker
-Task Manager
-Quick Note Application
-Chat Application
-Job Portal Backend
-Event Management Backend
-
-GitHub:
-https://github.com/Swastik-purohit-coder
-
-LinkedIn:
-https://www.linkedin.com/in/swastik777/
-`;
+    return "AI service is temporarily unavailable.";
   }
 }
 

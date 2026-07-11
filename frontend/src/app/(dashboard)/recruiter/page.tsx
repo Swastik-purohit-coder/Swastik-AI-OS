@@ -213,9 +213,6 @@ export default function RecruiterPage() {
           2024 - 2028
         </p>
 
-        <p className="text-cyan-400 font-semibold mt-3">
-          CGPA: 8.5
-        </p>
       </div>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">

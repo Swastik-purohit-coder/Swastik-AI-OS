@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import PageHeader from "@/components/common/PageHeader";
 
 const projects = [
   {
@@ -133,15 +134,10 @@ export default function ProjectsPage() {
         className="max-w-7xl mx-auto"
       >
 
-        <h1 className="text-5xl font-bold text-cyan-400 mb-4">
-          Projects
-        </h1>
-
-        <p className="text-zinc-400 mb-10">
-          A collection of AI, Full Stack and Backend
-          projects showcasing problem-solving,
-          system design and product development skills.
-        </p>
+        <PageHeader
+  title="Projects"
+  description="A collection of AI, Full Stack and Backend projects showcasing problem-solving, system design and product development skills."
+/>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 

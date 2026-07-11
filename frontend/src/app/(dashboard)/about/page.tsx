@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "@/components/common/PageHeader";
 import { motion } from "framer-motion";
 
 const skills = {
@@ -111,25 +112,10 @@ export default function AboutPage() {
           }}
           className="mb-16"
         >
-          <h1 className="text-5xl font-bold text-cyan-400 mb-4">
-            About Me
-          </h1>
-
-          <p className="text-zinc-400 text-lg leading-relaxed max-w-4xl">
-            Hi, I'm Swastik Kumar Purohit, a Computer
-            Science Engineering student passionate
-            about Backend Development, Full Stack Web
-            Development and Artificial Intelligence.
-
-            I enjoy building scalable web
-            applications, REST APIs, AI-powered
-            products and modern user experiences.
-
-            My focus is on creating impactful
-            software solutions using Node.js,
-            Express.js, MongoDB, Next.js and AI
-            technologies.
-          </p>
+          <PageHeader
+  title="About Me"
+  description="Backend Developer, Full Stack Engineer and AI Application Developer passionate about building scalable and intelligent software."
+/>
 
           <div className="flex gap-4 mt-8">
 
@@ -176,9 +162,6 @@ export default function AboutPage() {
               2024 - 2028
             </p>
 
-            <p className="mt-4 text-cyan-400 font-semibold">
-              CGPA: 8.5
-            </p>
 
           </div>
 

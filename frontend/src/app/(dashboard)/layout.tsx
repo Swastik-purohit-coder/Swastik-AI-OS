@@ -1,6 +1,6 @@
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
-export default function AILayout({
+export default function DashboardGroupLayout({
   children,
 }: {
   children: React.ReactNode;
