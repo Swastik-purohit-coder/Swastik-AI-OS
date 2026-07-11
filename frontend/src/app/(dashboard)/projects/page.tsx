@@ -15,8 +15,8 @@ const projects = [
       "MongoDB",
       "Gemini API",
     ],
-    github: "#",
-    live: "#",
+    github: "https://github.com/Swastik-purohit-coder/Swastik-AI-OS",
+    live: "https://swastik-ai-os.vercel.app/",
   },
 
   {
