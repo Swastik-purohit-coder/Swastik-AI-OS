@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 const app = require("./app");
 
 const PORT = process.env.PORT || 5000;
-console.log(process.env.MONGO_URI);
+console.log("Connecting to MongoDB...");
 
 mongoose
   .connect(process.env.MONGO_URI)
