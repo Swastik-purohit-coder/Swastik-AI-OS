@@ -9,7 +9,23 @@ export default function FloatingAIWidget() {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-6 z-50 w-[420px]">
+        <div
+          className="
+            fixed
+            bottom-24
+            left-3
+            right-3
+            z-50
+            h-[70vh]
+            max-h-[calc(100vh-7rem)]
+            w-auto
+            sm:left-auto
+            sm:right-6
+            sm:h-[75vh]
+            sm:w-105
+            md:h-[650px]
+          "
+        >
           <AIChat />
         </div>
       )}
@@ -21,12 +37,15 @@ export default function FloatingAIWidget() {
           bottom-6
           right-6
           z-50
-          w-16
-          h-16
+          w-14
+          h-14
+          sm:w-16
+          sm:h-16
           rounded-full
           bg-cyan-500
           text-black
-          text-2xl
+          text-xl
+          sm:text-2xl
           shadow-lg
           hover:scale-110
           transition

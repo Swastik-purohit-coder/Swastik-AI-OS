@@ -62,7 +62,7 @@ export default function AIChat() {
           text: data.reply,
         },
       ]);
-    } catch (error) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
@@ -83,8 +83,8 @@ export default function AIChat() {
         border
         border-zinc-800
         rounded-2xl
-        h-[550px]
-        md:h-[650px]
+        h-full
+        min-h-0
         flex
         flex-col
         overflow-hidden
@@ -92,7 +92,7 @@ export default function AIChat() {
     >
       {/* Header */}
 
-      <div className="p-4 border-b border-zinc-800">
+      <div className="shrink-0 p-3 md:p-4 border-b border-zinc-800">
         <h2 className="text-cyan-400 text-lg md:text-xl font-bold">
           AI Recruiter Assistant
         </h2>
@@ -100,7 +100,7 @@ export default function AIChat() {
 
       {/* Suggested Questions */}
 
-      <div className="p-4 border-b border-zinc-800">
+      <div className="shrink-0 p-3 md:p-4 border-b border-zinc-800">
         <p className="text-zinc-400 text-sm mb-3">
           🤖 Ask me about Swastik
         </p>
@@ -111,6 +111,8 @@ export default function AIChat() {
               key={question}
               onClick={() => sendMessage(question)}
               className="
+                inline-flex
+                min-w-0
                 px-2
                 sm:px-3
                 py-2
@@ -123,8 +125,11 @@ export default function AIChat() {
                 sm:text-sm
                 hover:bg-cyan-500/20
                 transition
-                break-words
+                text-left
+                whitespace-normal
+                wrap-anywhere
                 max-w-full
+                leading-snug
               "
             >
               {question}
@@ -135,14 +140,14 @@ export default function AIChat() {
 
       {/* Messages */}
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 md:p-4 space-y-4">
         {messages.map((msg, index) => (
           <div
             key={index}
-            className={`p-3 rounded-xl break-words whitespace-pre-wrap ${
+            className={`p-3 rounded-xl wrap-anywhere whitespace-pre-wrap ${
               msg.role === "user"
-                ? "bg-cyan-500 text-black ml-auto max-w-[95%] md:max-w-[80%]"
-                : "bg-zinc-800 text-white max-w-[95%] md:max-w-[80%]"
+                ? "bg-cyan-500 text-black ml-auto max-w-[88%] sm:max-w-[80%] md:max-w-[70%]"
+                : "bg-zinc-800 text-white max-w-[88%] sm:max-w-[80%] md:max-w-[70%]"
             }`}
           >
             {msg.role === "ai" ? (
@@ -154,7 +159,7 @@ export default function AIChat() {
         ))}
 
         {loading && (
-          <div className="bg-zinc-800 p-3 rounded-xl w-fit">
+          <div className="bg-zinc-800 p-3 rounded-xl w-fit max-w-[70%] wrap-anywhere">
             Thinking...
           </div>
         )}
@@ -162,8 +167,8 @@ export default function AIChat() {
 
       {/* Input */}
 
-      <div className="p-3 md:p-4 border-t border-zinc-800">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="shrink-0 p-3 md:p-4 border-t border-zinc-800">
+        <div className="flex flex-row items-stretch gap-2 sm:gap-3">
           <input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -174,6 +179,7 @@ export default function AIChat() {
             }}
             placeholder="Ask about Swastik..."
             className="
+              min-w-0
               flex-1
               bg-zinc-800
               rounded-xl
@@ -188,7 +194,9 @@ export default function AIChat() {
           <button
             onClick={() => sendMessage()}
             className="
-              px-5
+              min-w-23
+              sm:min-w-24
+              px-4
               py-3
               rounded-xl
               bg-cyan-500
@@ -196,8 +204,7 @@ export default function AIChat() {
               font-semibold
               hover:bg-cyan-400
               transition
-              w-full
-              sm:w-auto
+              shrink-0
             "
           >
             Send
