@@ -27,7 +27,7 @@ export default function ContactPage() {
       setLoading(true);
 
       await axios.post(
-        "http://localhost:5000/api/contact",
+       `${process.env.NEXT_PUBLIC_API_URL}/api/contact`,
         form
       );
 

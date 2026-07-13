@@ -26,7 +26,7 @@ export default function InterviewSimulator() {
       setLoadingQuestion(true);
 
       const res = await axios.post(
-        "http://localhost:5000/api/interview/question",
+        `${process.env.NEXT_PUBLIC_API_URL}/api/interview/question`,
         {
           domain,
         }
@@ -47,7 +47,7 @@ export default function InterviewSimulator() {
       setLoadingEvaluation(true);
 
       const res = await axios.post(
-        "http://localhost:5000/api/interview/evaluate",
+        `${process.env.NEXT_PUBLIC_API_URL}/api/interview/evaluate`,
         {
           domain,
           question,

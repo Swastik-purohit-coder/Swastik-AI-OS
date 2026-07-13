@@ -19,7 +19,7 @@ export default function ResumeAnalyzer() {
       formData.append("resume", file);
 
       const res = await axios.post(
-        "http://localhost:5000/api/resume-analyzer/analyze",
+       `${process.env.NEXT_PUBLIC_API_URL}/api/resume-analyzer`,
         formData
       );
 
