@@ -1,12 +1,10 @@
-const { GoogleGenAI } = require("@google/genai");
+const Groq = require("groq-sdk");
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
 });
 
-
 // Generate Question
-
 exports.generateQuestion = async (req, res) => {
   try {
     const { domain } = req.body;
@@ -18,19 +16,27 @@ Rules:
 1. Medium difficulty
 2. One question only
 3. No explanation
-4. Return plain text
+4. Return only the interview question.
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.7,
     });
 
+    const question = completion.choices[0].message.content.trim();
+
     res.json({
-      question: response.text,
+      question,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Generate Question Error:", error);
 
     res.status(500).json({
       message: "Failed to generate question",
@@ -38,9 +44,7 @@ Rules:
   }
 };
 
-
 // Evaluate Answer
-
 exports.evaluateAnswer = async (req, res) => {
   try {
     const { domain, question, answer } = req.body;
@@ -69,13 +73,20 @@ Format:
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.3,
     });
 
-    let resultText = response.text;
+    let resultText = completion.choices[0].message.content.trim();
 
+    // Remove Markdown if present
     resultText = resultText
       .replace(/```json/g, "")
       .replace(/```/g, "")
@@ -85,7 +96,7 @@ Format:
 
     res.json(result);
   } catch (error) {
-    console.log(error);
+    console.error("Evaluate Answer Error:", error);
 
     res.status(500).json({
       message: "Failed to evaluate answer",

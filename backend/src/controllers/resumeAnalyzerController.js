@@ -1,8 +1,8 @@
 const pdf = require("pdf-parse");
-const { GoogleGenAI } = require("@google/genai");
+const Groq = require("groq-sdk");
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
 });
 
 exports.analyzeResume = async (req, res) => {
@@ -13,20 +13,20 @@ exports.analyzeResume = async (req, res) => {
       });
     }
 
-   const data = await pdf(req.file.buffer);
-
+    // Extract text from PDF
+    const data = await pdf(req.file.buffer);
     const resumeText = data.text;
 
     const prompt = `
-You are an expert technical recruiter.
+You are an expert technical recruiter with ATS experience.
 
-Analyze this resume.
+Analyze the following resume.
 
 Resume:
 
 ${resumeText}
 
-Return ONLY JSON.
+Return ONLY valid JSON.
 
 {
   "score": 0,
@@ -38,13 +38,20 @@ Return ONLY JSON.
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.3,
     });
 
-    let result = response.text;
+    let result = completion.choices[0].message.content.trim();
 
+    // Remove markdown if Groq returns JSON inside ```json blocks
     result = result
       .replace(/```json/g, "")
       .replace(/```/g, "")
@@ -54,7 +61,7 @@ Return ONLY JSON.
 
     res.json(parsed);
   } catch (error) {
-    console.log(error);
+    console.error("Resume Analyzer Error:", error);
 
     res.status(500).json({
       message: "Resume analysis failed",

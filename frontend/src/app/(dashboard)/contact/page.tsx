@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
 import { motion } from "framer-motion";
 
 export default function ContactPage() {
@@ -12,35 +11,57 @@ export default function ContactPage() {
     message: "",
   });
 
-  const [loading, setLoading] =
-    useState(false);
-
-  const [success, setSuccess] =
-    useState(false);
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (
     e: React.FormEvent
   ) => {
     e.preventDefault();
 
-    try {
-      setLoading(true);
+    setLoading(true);
+    setSuccess(false);
+    setError("");
 
-      await axios.post(
-       `${process.env.NEXT_PUBLIC_API_URL}/api/contact`,
-        form
+    try {
+      const response = await fetch(
+        "https://api.web3forms.com/submit",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            access_key: process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY,
+
+            name: form.name,
+            email: form.email,
+            subject: form.subject,
+            message: form.message,
+
+            from_name: "Swastik AI OS Portfolio",
+          }),
+        }
       );
 
-      setSuccess(true);
+      const result = await response.json();
 
-      setForm({
-        name: "",
-        email: "",
-        subject: "",
-        message: "",
-      });
-    } catch (error) {
-      console.log(error);
+      if (result.success) {
+        setSuccess(true);
+
+        setForm({
+          name: "",
+          email: "",
+          subject: "",
+          message: "",
+        });
+      } else {
+        setError(result.message || "Failed to send message.");
+      }
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -48,7 +69,6 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
-
       <motion.div
         initial={{
           opacity: 0,
@@ -60,19 +80,23 @@ export default function ContactPage() {
         }}
         className="w-full max-w-3xl bg-zinc-900 border border-cyan-500/30 rounded-3xl p-8 shadow-2xl"
       >
-
         <h1 className="text-5xl font-bold text-cyan-400 mb-3">
           Contact Me
         </h1>
 
         <p className="text-zinc-400 mb-8">
-          Let's build something amazing
-          together.
+          Let's build something amazing together.
         </p>
 
         {success && (
           <div className="bg-green-500/20 border border-green-500 text-green-300 p-4 rounded-xl mb-6">
-            Message sent successfully 🚀
+            ✅ Message sent successfully! I'll get back to you soon.
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-500/20 border border-red-500 text-red-300 p-4 rounded-xl mb-6">
+            {error}
           </div>
         )}
 
@@ -80,7 +104,6 @@ export default function ContactPage() {
           onSubmit={handleSubmit}
           className="space-y-5"
         >
-
           <input
             type="text"
             placeholder="Your Name"
@@ -139,17 +162,15 @@ export default function ContactPage() {
 
           <button
             type="submit"
-            className="w-full bg-cyan-500 text-black font-bold py-4 rounded-xl"
+            disabled={loading}
+            className="w-full bg-cyan-500 hover:bg-cyan-400 transition text-black font-bold py-4 rounded-xl disabled:opacity-60"
           >
             {loading
               ? "Sending..."
               : "Send Message"}
           </button>
-
         </form>
-
       </motion.div>
-
     </div>
   );
 }
