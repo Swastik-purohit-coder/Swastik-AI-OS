@@ -1,9 +1,11 @@
 const pdf = require("pdf-parse");
 const Groq = require("groq-sdk");
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+const getGroqClient = () => {
+  return new Groq({
+    apiKey: process.env.GROQ_API_KEY || "placeholder_key",
+  });
+};
 
 exports.analyzeResume = async (req, res) => {
   try {
@@ -38,6 +40,7 @@ Return ONLY valid JSON.
 }
 `;
 
+    const groq = getGroqClient();
     const completion = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [

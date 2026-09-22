@@ -1,25 +1,49 @@
-const askPortfolioAI = require("../services/geminiService");
+const { askPortfolioAI, syncAllProjects } = require("../services/chatService");
 
 exports.chat = async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, conversationHistory } = req.body;
 
-    const reply = await askPortfolioAI(message);
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        reply: "Please provide a valid message.",
+        message: "Message is required.",
+      });
+    }
 
-    console.log("Reply:");
-console.log(reply);
-console.log(typeof reply);
+    const reply = await askPortfolioAI(message, conversationHistory || []);
 
     res.json({
       success: true,
       reply: String(reply || "").trim(),
     });
   } catch (error) {
-    console.log(error);
+    console.error("Chat Controller Error:", error.message);
 
     res.status(500).json({
       success: false,
+      reply: "I'm temporarily unable to connect to the AI service. Please try again in a moment.",
       message: error.message,
+    });
+  }
+};
+
+exports.syncGitHub = async (req, res) => {
+  try {
+    console.log("🔄 Manual GitHub Project Knowledge Sync Triggered...");
+    const synced = await syncAllProjects(true);
+    res.json({
+      success: true,
+      message: `Successfully synchronized ${synced.length} projects from GitHub.`,
+      projects: synced.map((p) => p.repositoryName),
+    });
+  } catch (error) {
+    console.error("GitHub Sync Error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "GitHub synchronization failed.",
+      error: error.message,
     });
   }
 };

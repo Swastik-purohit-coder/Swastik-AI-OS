@@ -1,8 +1,10 @@
 const Groq = require("groq-sdk");
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+const getGroqClient = () => {
+  return new Groq({
+    apiKey: process.env.GROQ_API_KEY || "placeholder_key",
+  });
+};
 
 // Generate Question
 exports.generateQuestion = async (req, res) => {
@@ -19,6 +21,7 @@ Rules:
 4. Return only the interview question.
 `;
 
+    const groq = getGroqClient();
     const completion = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [
@@ -73,6 +76,7 @@ Format:
 }
 `;
 
+    const groq = getGroqClient();
     const completion = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [

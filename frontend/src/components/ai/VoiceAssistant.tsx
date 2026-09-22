@@ -24,8 +24,9 @@ export default function VoiceAssistant() {
     recognition.onresult = async (event: any) => {
       const transcript = event.results[0][0].transcript;
 
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
       const response = await fetch(
-         `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
+        `${apiUrl}/api/chat`,
         {
           method: "POST",
           headers: {

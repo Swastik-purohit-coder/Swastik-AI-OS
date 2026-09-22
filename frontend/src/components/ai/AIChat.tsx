@@ -40,8 +40,9 @@ export default function AIChat() {
     setLoading(true);
 
     try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
       const response = await fetch(
-       `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
+        `${apiUrl}/api/chat`,
         {
           method: "POST",
           headers: {
@@ -49,6 +50,7 @@ export default function AIChat() {
           },
           body: JSON.stringify({
             message: finalMessage,
+            conversationHistory: messages.slice(-8),
           }),
         }
       );
