@@ -211,7 +211,7 @@ Current CGPA:
 
       case "resume":
         window.open(
-          "/resume/Swastik-Kumar-Purohit-Resume.pdf",
+          "/resume/Swastik%20Kumar%20Purohit%20Resume.pdf",
           "_blank"
         );
 

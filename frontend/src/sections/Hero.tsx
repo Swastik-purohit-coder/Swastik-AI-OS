@@ -91,8 +91,8 @@ return ( <section className="w-full">
         </Link>
 
        <a
-  href="/resume/Swastik-Kumar-Purohit-Resume.pdf"
-  download
+  href="/resume/Swastik%20Kumar%20Purohit%20Resume.pdf"
+  download="Swastik Kumar Purohit Resume.pdf"
   className="
     px-6 py-3
     rounded-xl
