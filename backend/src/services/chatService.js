@@ -6,7 +6,7 @@ const { detectIntent } = require("../utils/intentDetector");
 const { resolveProject } = require("../utils/projectResolver");
 const { buildChatContext } = require("../utils/buildChatContext");
 const { getProjectKnowledge, searchProjectsByTech, syncAllProjects } = require("./projectKnowledgeService");
-const { callDeepBotAPI } = require("./deepbotService");
+const { callGroqChat } = require("./groqService");
 
 /**
  * Main AI Recruiter Assistant Chat Orchestration Service
@@ -70,8 +70,8 @@ async function askPortfolioAI(question, conversationHistory = []) {
 
   console.log(`❌ Chat Cache Miss for key: [${cacheKey}]`);
 
-  // 6. Construct Dynamic System Prompt for DeepBot with Natural Human-Readable Formatting Instructions
-  const dynamicPrompt = `You are Swastik AI Recruiter Assistant.
+  // 6. Construct Dynamic System Prompt for Groq with Natural Human-Readable Formatting Instructions
+  const systemPrompt = `You are Swastik AI Recruiter Assistant.
 
 You are representing Swastik Kumar Purohit to recruiters, interviewers, and visitors.
 
@@ -83,10 +83,7 @@ FORMATTING & RESPONSE STYLE RULES (STRICT):
 5. NO REPETITIVE INTRODUCTIONS: Do NOT start answers with "Swastik Kumar Purohit is a B.Tech student..." unless the user specifically asks "Who is Swastik?".
 6. STICK TO VERIFIED FACTS: Use ONLY the verified context below. Use portfolio knowledge for profile/skills/education/internships/achievements, and repository details for projects. Do not invent metrics or revenue.
 
-CURRENT USER QUESTION:
-${question}
-
-INTENT:
+DETECTED INTENT:
 ${intent}
 
 TARGET PROJECT:
@@ -95,8 +92,12 @@ ${resolvedProject || "None"}
 VERIFIED RELEVANT CONTEXT:
 ${relevantContext}`;
 
-  // 7. Call External DeepBot API
-  const answer = await callDeepBotAPI(dynamicPrompt);
+  // 7. Call Groq API
+  const answer = await callGroqChat({
+    systemPrompt,
+    userMessage: question,
+    conversationHistory,
+  });
 
   // 8. Cache Valid Response in MongoDB
   if (isDbConnected && answer && !answer.includes("temporarily unable")) {

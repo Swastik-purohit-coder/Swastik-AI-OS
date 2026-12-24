@@ -22,10 +22,13 @@ exports.chat = async (req, res) => {
       reply: String(reply || "").trim(),
     });
   } catch (error) {
-    console.error("Chat Controller Error:", error.message);
+    const statusCode = error.httpStatus || 500;
+    const errorCode = error.code || "CHAT_INTERNAL_ERROR";
+    console.error(`Chat Controller Error [${errorCode}] (HTTP ${statusCode}):`, error.message);
 
-    res.status(500).json({
+    res.status(statusCode).json({
       success: false,
+      errorCode,
       reply: "I'm temporarily unable to connect to the AI service. Please try again in a moment.",
       message: error.message,
     });

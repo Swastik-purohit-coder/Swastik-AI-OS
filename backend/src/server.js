@@ -17,7 +17,8 @@ process.on("uncaughtException", (error) => {
 const startServer = async () => {
   console.log("🔧 Starting Swastik AI OS Backend...");
   console.log(`📌 Environment: ${process.env.NODE_ENV || "development"}`);
-  console.log(`📌 DEEPBOT_API_URL configured: ${Boolean(process.env.DEEPBOT_API_URL)}`);
+  console.log(`📌 GROQ_API_KEY configured: ${Boolean((process.env.GROQ_API_KEY || "").trim())}`);
+  console.log(`📌 GROQ_MODEL: ${(process.env.GROQ_MODEL || "openai/gpt-oss-120b").trim()}`);
   console.log(`📌 FRONTEND_URL configured: ${Boolean(process.env.FRONTEND_URL)}`);
 
   if (process.env.MONGO_URI) {
