@@ -2,14 +2,19 @@
  * DeepBot External Backend Service Integration
  */
 async function callDeepBotAPI(messagePayload) {
-  const deepbotUrl = process.env.DEEPBOT_API_URL;
+  const deepbotUrl = (process.env.DEEPBOT_API_URL || "").trim();
 
   if (!deepbotUrl) {
     console.error("❌ DEEPBOT_API_URL environment variable is missing!");
     throw new Error("DEEPBOT_API_URL is not configured.");
   }
 
-  console.log(`🌐 Calling DeepBot API at: ${deepbotUrl}`);
+  try {
+    const parsedUrl = new URL(deepbotUrl);
+    console.log(`🌐 Calling DeepBot API (${parsedUrl.origin}${parsedUrl.pathname})`);
+  } catch {
+    console.log("🌐 Calling DeepBot API...");
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s timeout

@@ -12,7 +12,10 @@ exports.chat = async (req, res) => {
       });
     }
 
-    const reply = await askPortfolioAI(message, conversationHistory || []);
+    const history = Array.isArray(conversationHistory) ? conversationHistory : [];
+    console.log(`💬 POST /api/chat received (messageLength=${message.trim().length}, historyCount=${history.length})`);
+
+    const reply = await askPortfolioAI(message, history);
 
     res.json({
       success: true,
