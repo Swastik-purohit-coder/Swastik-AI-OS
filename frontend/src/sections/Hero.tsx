@@ -36,26 +36,6 @@ return ( <section className="w-full">
       transition={{ duration: 1 }}
     >
 
-      <p className="text-cyan-400 text-sm tracking-widest mb-3">
-        SYSTEM STATUS : ONLINE
-      </p>
-
-      <div className="flex gap-2 flex-wrap mb-5">
-
-        <span className="px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-sm">
-          Gemini Active
-        </span>
-
-        <span className="px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-sm">
-          MongoDB Connected
-        </span>
-
-        <span className="px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-sm">
-          AI Ready
-        </span>
-
-      </div>
-
       <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-tight mb-5">
         Welcome to
         <span className="block text-cyan-400">
