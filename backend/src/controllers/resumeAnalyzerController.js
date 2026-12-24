@@ -1,73 +1,40 @@
-const pdf = require("pdf-parse");
-const Groq = require("groq-sdk");
-
-const getGroqClient = () => {
-  return new Groq({
-    apiKey: process.env.GROQ_API_KEY || "placeholder_key",
-  });
-};
+const fs = require("fs");
+const { analyzeResumeWithGroq } = require("../services/resumeAnalyzerService");
 
 exports.analyzeResume = async (req, res) => {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({
-        message: "Resume file required",
+        success: false,
+        message: "Please upload a valid PDF resume.",
       });
     }
 
-    // Extract text from PDF
-    const data = await pdf(req.file.buffer);
-    const resumeText = data.text;
+    const { targetRole, jobDescription } = req.body || {};
 
-    const prompt = `
-You are an expert technical recruiter with ATS experience.
-
-Analyze the following resume.
-
-Resume:
-
-${resumeText}
-
-Return ONLY valid JSON.
-
-{
-  "score": 0,
-  "skills": [],
-  "missingSkills": [],
-  "strengths": [],
-  "weaknesses": [],
-  "suggestions": []
-}
-`;
-
-    const groq = getGroqClient();
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 0.3,
+    const analysis = await analyzeResumeWithGroq({
+      fileBuffer: req.file.buffer,
+      targetRole,
+      jobDescription,
     });
 
-    let result = completion.choices[0].message.content.trim();
-
-    // Remove markdown if Groq returns JSON inside ```json blocks
-    result = result
-      .replace(/```json/g, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const parsed = JSON.parse(result);
-
-    res.json(parsed);
+    return res.status(200).json(analysis);
   } catch (error) {
-    console.error("Resume Analyzer Error:", error);
+    const statusCode = error.httpStatus || 500;
+    const errorCode = error.code || "RESUME_ANALYZER_ERROR";
+    console.error(`Resume Analyzer Error [${errorCode}] (HTTP ${statusCode}):`, error.message);
 
-    res.status(500).json({
-      message: "Resume analysis failed",
+    return res.status(statusCode).json({
+      success: false,
+      errorCode,
+      message:
+        error.httpStatus && error.httpStatus < 500
+          ? error.message
+          : "Resume analysis is temporarily unavailable. Please try again in a moment.",
     });
+  } finally {
+    if (req.file?.path) {
+      fs.promises.unlink(req.file.path).catch(() => {});
+    }
   }
 };

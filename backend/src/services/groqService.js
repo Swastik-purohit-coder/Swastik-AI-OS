@@ -203,8 +203,110 @@ async function callGroqChat({ systemPrompt, userMessage, conversationHistory = [
   }
 }
 
+function extractJsonFromText(rawText) {
+  if (!rawText || typeof rawText !== "string") {
+    throw new Error("Empty response text");
+  }
+
+  let cleaned = rawText
+    .replace(/```json\s*/gi, "")
+    .replace(/```\s*/g, "")
+    .trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const firstBrace = cleaned.indexOf("{");
+    const lastBrace = cleaned.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error("No valid JSON object found in AI response");
+  }
+}
+
+/**
+ * Call Groq API and parse a structured JSON object response
+ */
+async function callGroqJSON({
+  systemPrompt,
+  userMessage,
+  temperature = 0.25,
+  maxTokens = 2048,
+}) {
+  const { apiKey, model, timeoutMs } = getGroqConfig();
+
+  if (!apiKey) {
+    console.error("❌ [Groq Config Error] GROQ_API_KEY environment variable is missing.");
+    throw new GroqServiceError("GROQ_API_KEY is not configured.", {
+      code: "GROQ_CONFIG_ERROR",
+      httpStatus: 500,
+    });
+  }
+
+  const groq = new Groq({
+    apiKey,
+    timeout: timeoutMs,
+    maxRetries: 0,
+  });
+
+  const messages = [
+    ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
+    { role: "user", content: userMessage },
+  ];
+
+  const requestOptions = {
+    model,
+    messages,
+    temperature,
+    max_completion_tokens: maxTokens,
+  };
+
+  if (model.startsWith("openai/gpt-oss")) {
+    requestOptions.reasoning_effort = "low";
+  }
+
+  console.log(`🤖 Calling Groq JSON API (model=${model}, timeoutMs=${timeoutMs})`);
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const completion = await groq.chat.completions.create(requestOptions, {
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    const content = completion?.choices?.[0]?.message?.content;
+    if (!content || typeof content !== "string" || !content.trim()) {
+      console.error(`❌ [Groq Invalid Response] Empty JSON response from model "${model}".`);
+      throw new GroqServiceError("AI service returned an empty response.", {
+        code: "GROQ_INVALID_RESPONSE",
+        httpStatus: 502,
+      });
+    }
+
+    try {
+      const parsed = extractJsonFromText(content);
+      console.log(`📥 Groq JSON response parsed (model=${model})`);
+      return parsed;
+    } catch (parseErr) {
+      console.error(`❌ [Groq Invalid JSON] Failed to parse JSON from model "${model}": ${parseErr.message}`);
+      throw new GroqServiceError("AI service returned malformed JSON.", {
+        code: "GROQ_INVALID_RESPONSE",
+        httpStatus: 502,
+      });
+    }
+  } catch (error) {
+    clearTimeout(timeoutId);
+    throw classifyGroqError(error, model);
+  }
+}
+
 module.exports = {
   callGroqChat,
+  callGroqJSON,
   GroqServiceError,
   DEFAULT_GROQ_MODEL,
 };

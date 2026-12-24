@@ -1,109 +1,154 @@
-const Groq = require("groq-sdk");
+const {
+  generateInterviewQuestion,
+  evaluateInterviewAnswer,
+  startInterviewSession,
+  submitSessionAnswer,
+  finishInterviewSession,
+} = require("../services/interviewService");
 
-const getGroqClient = () => {
-  return new Groq({
-    apiKey: process.env.GROQ_API_KEY || "placeholder_key",
+function handleInterviewError(res, error, fallbackMessage) {
+  const statusCode = error.httpStatus || 500;
+  const errorCode = error.code || "INTERVIEW_ERROR";
+  console.error(`Interview Controller Error [${errorCode}] (HTTP ${statusCode}):`, error.message);
+
+  return res.status(statusCode).json({
+    success: false,
+    errorCode,
+    message: error.httpStatus && error.httpStatus < 500 ? error.message : fallbackMessage,
   });
-};
+}
 
-// Generate Question
-exports.generateQuestion = async (req, res) => {
+// Start structured interview session
+exports.startInterview = async (req, res) => {
   try {
-    const { domain } = req.body;
-
-    const prompt = `
-Generate ONE technical interview question for ${domain}.
-
-Rules:
-1. Medium difficulty
-2. One question only
-3. No explanation
-4. Return only the interview question.
-`;
-
-    const groq = getGroqClient();
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 0.7,
+    const { role, difficulty, interviewType, questionCount } = req.body || {};
+    const sessionData = await startInterviewSession({
+      role,
+      difficulty,
+      interviewType,
+      questionCount,
     });
 
-    const question = completion.choices[0].message.content.trim();
-
-    res.json({
-      question,
+    return res.status(200).json({
+      success: true,
+      ...sessionData,
     });
   } catch (error) {
-    console.error("Generate Question Error:", error);
-
-    res.status(500).json({
-      message: "Failed to generate question",
-    });
+    return handleInterviewError(res, error, "Failed to start interview session.");
   }
 };
 
-// Evaluate Answer
+// Submit answer for active session & receive next question
+exports.submitAnswer = async (req, res) => {
+  try {
+    const { sessionId, answer } = req.body || {};
+
+    if (!sessionId || typeof sessionId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid sessionId is required.",
+      });
+    }
+
+    if (!answer || typeof answer !== "string" || !answer.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an answer before submitting.",
+      });
+    }
+
+    const result = await submitSessionAnswer({
+      sessionId: sessionId.trim(),
+      answer: answer.trim(),
+    });
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    return handleInterviewError(res, error, "Failed to evaluate interview answer.");
+  }
+};
+
+// Finish interview session and generate final report
+exports.finishInterview = async (req, res) => {
+  try {
+    const { sessionId } = req.body || {};
+
+    if (!sessionId || typeof sessionId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid sessionId is required.",
+      });
+    }
+
+    const report = await finishInterviewSession({
+      sessionId: sessionId.trim(),
+    });
+
+    return res.status(200).json({
+      success: true,
+      report,
+    });
+  } catch (error) {
+    return handleInterviewError(res, error, "Failed to generate final interview report.");
+  }
+};
+
+// Legacy single-question endpoint (preserved for compatibility)
+exports.generateQuestion = async (req, res) => {
+  try {
+    const { domain, role, difficulty, interviewType } = req.body || {};
+    const targetRole = role || domain || "Full Stack Developer";
+
+    const question = await generateInterviewQuestion({
+      role: targetRole,
+      difficulty: difficulty || "Intermediate",
+      interviewType: interviewType || "Technical",
+    });
+
+    return res.json({
+      success: true,
+      question,
+    });
+  } catch (error) {
+    return handleInterviewError(res, error, "Failed to generate question");
+  }
+};
+
+// Legacy single-answer evaluation endpoint (preserved for compatibility)
 exports.evaluateAnswer = async (req, res) => {
   try {
-    const { domain, question, answer } = req.body;
+    const { domain, role, difficulty, interviewType, question, answer } = req.body || {};
 
-    const prompt = `
-You are a senior technical interviewer.
+    if (!question || typeof question !== "string" || !question.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Interview question is required.",
+      });
+    }
 
-Domain:
-${domain}
+    if (!answer || typeof answer !== "string" || !answer.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an answer before submitting.",
+      });
+    }
 
-Question:
-${question}
-
-Candidate Answer:
-${answer}
-
-Evaluate the answer and return ONLY valid JSON.
-
-Format:
-
-{
-  "score": 0,
-  "strengths": [],
-  "weaknesses": [],
-  "suggestions": []
-}
-`;
-
-    const groq = getGroqClient();
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 0.3,
+    const result = await evaluateInterviewAnswer({
+      role: role || domain || "Full Stack Developer",
+      difficulty: difficulty || "Intermediate",
+      interviewType: interviewType || "Technical",
+      question: question.trim(),
+      answer: answer.trim(),
     });
 
-    let resultText = completion.choices[0].message.content.trim();
-
-    // Remove Markdown if present
-    resultText = resultText
-      .replace(/```json/g, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const result = JSON.parse(resultText);
-
-    res.json(result);
+    return res.json({
+      success: true,
+      ...result,
+    });
   } catch (error) {
-    console.error("Evaluate Answer Error:", error);
-
-    res.status(500).json({
-      message: "Failed to evaluate answer",
-    });
+    return handleInterviewError(res, error, "Failed to evaluate answer");
   }
 };
